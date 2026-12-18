@@ -2316,8 +2316,7 @@ def _render_2d_lesion_viewer(
                 )
         with col_lesion_ctrl:
             st.markdown(
-                f'<span class="rs-pill-charcoal">{html.escape(t(lang, "app.experimental_label"))}</span>'
-                f'<h3 style="margin:0.55rem 0 0.35rem 0;font-size:1.2rem;font-weight:800;">{html.escape(t(lang, "app.lesions_heading"))}</h3>'
+                f'<h3 style="margin:0 0 0.35rem 0;font-size:1.2rem;font-weight:800;">{html.escape(t(lang, "app.lesions_heading"))}</h3>'
                 f'<p style="font-size:0.86rem;color:#4A4A4F;margin:0 0 0.9rem 0;">{html.escape(t(lang, "app.lesions_note"))}</p>',
                 unsafe_allow_html=True,
             )
@@ -3024,8 +3023,7 @@ def main() -> None:
                         if lesion_probs is None:
                             st.markdown(
                                 f'<div class="rs-surface-card" style="margin-top:0.75rem;">'
-                                f'  <span class="rs-pill-charcoal">{html.escape(t(lang, "app.experimental_label"))}</span>'
-                                f'  <h4 style="margin:0.5rem 0 0.25rem 0;font-size:1.05rem;">{html.escape(t(lang, "app.lesions_heading"))}</h4>'
+                                f'  <h4 style="margin:0 0 0.25rem 0;font-size:1.05rem;">{html.escape(t(lang, "app.lesions_heading"))}</h4>'
                                 f'  <p style="font-size:0.86rem;color:#4A4A4F;margin:0 0 0.5rem 0;">{html.escape(t(lang, "app.lesion_scan_desc"))}</p>'
                                 f'</div>',
                                 unsafe_allow_html=True,
