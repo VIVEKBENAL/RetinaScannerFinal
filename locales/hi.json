@@ -429,7 +429,7 @@
     "section_3d_title": "3D धब्बा दृश्य (3D Lesion View)",
     "toggle_3d_haemorrhages": "खून के धब्बे (Haemorrhages - लाल)",
     "toggle_3d_hard_exudates": "पीले सख्त धब्बे (Hard exudates - पीला)",
-    "caption_3d_lesion": "केवल दिखाने के लिए (Illustrative view)। गहराई नापी नहीं गई है। धब्बे मॉडल के अनुमान हैं।",
+    "caption_3d_lesion": "दिशा दिखाने वाला प्रतीकात्मक दृश्य। स्थितियां अनुमानित क्षेत्र-दृश्य (FOV) पर आधारित हैं। यह केवल इस तस्वीर में पाए गए धब्बों को दिखाता है।",
     "lesion_unavailable": "प्रायोगिक धब्बा मॉडल उपलब्ध नहीं है; केवल 3D आँख की सतह दिखाई जा रही है।",
     "hover_fundus": "आँख के पर्दे की सतह",
     "hover_haemorrhages": "खून के धब्बे (अनुमान)",

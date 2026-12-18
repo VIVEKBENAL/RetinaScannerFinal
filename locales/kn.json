@@ -429,7 +429,7 @@
     "section_3d_title": "3D ಕಲೆ ನೋಟ (3D Lesion View)",
     "toggle_3d_haemorrhages": "ರಕ್ತಸ್ರಾವದ ಕಲೆಗಳು (Haemorrhages - ಕೆಂಪು)",
     "toggle_3d_hard_exudates": "ಹಳದಿ ಗಟ್ಟಿ ಕಲೆಗಳು (Hard exudates - ಹಳದಿ)",
-    "caption_3d_lesion": "ಚಿತ್ರಣದ ನೋಟ (Illustrative view). ಆಳವನ್ನು ಅಳೆಯಲಾಗಿಲ್ಲ. ಕಲೆಗಳು ಮಾಡೆಲ್ ಅಂದಾಜುಗಳು.",
+    "caption_3d_lesion": "ದಿಕ್ಕು ತೋರಿಸುವ ಸಾಂಕೇತಿಕ ನೋಟ. ಸ್ಥಾನಗಳು ಅಂದಾಜು ವೀಕ್ಷಣಾ ವ್ಯಾಪ್ತಿಯನ್ನು (FOV) ಆಧರಿಸಿವೆ. ಈ ಚಿತ್ರದಲ್ಲಿ ಕಂಡುಬಂದ ಗುರುತುಗಳನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ.",
     "lesion_unavailable": "ಪ್ರಾಯೋಗಿಕ ಕಲೆ ಮಾಡೆಲ್ ಲಭ್ಯವಿಲ್ಲ; 3D ರೆಟಿನಾ ಮೇಲ್ಮೈ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತಿದೆ.",
     "hover_fundus": "ಕಣ್ಣಿನ ಪರದೆ ಮೇಲ್ಮೈ",
     "hover_haemorrhages": "ರಕ್ತಸ್ರಾವದ ಕಲೆಗಳು (ಅಂದಾಜು)",

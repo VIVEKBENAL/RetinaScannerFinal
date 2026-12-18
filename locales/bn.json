@@ -429,7 +429,7 @@
     "section_3d_title": "3D দাগের দৃশ্য (3D Lesion View)",
     "toggle_3d_haemorrhages": "রক্তক্ষরণের দাগ (Haemorrhages - লাল)",
     "toggle_3d_hard_exudates": "হলুদ শক্ত দাগ (Hard exudates - হলুদ)",
-    "caption_3d_lesion": "বোঝানোর দৃশ্য (Illustrative view)। গভীরতা মাপা হয়নি। দাগগুলো মডেলের অনুমান মাত্র।",
+    "caption_3d_lesion": "দিকনির্দেশক নমুনা দৃশ্য। অবস্থানগুলো আনুমানিক দৃষ্টিক্ষেত্রের (FOV) ওপর ভিত্তি করে। এটি কেবল এই ছবিতে শনাক্ত হওয়া দাগগুলোই দেখায়।",
     "lesion_unavailable": "পরীক্ষামূলক দাগ মডেল নেই; কেবল 3D চোখের পর্দার পৃষ্ঠ দেখানো হচ্ছে।",
     "hover_fundus": "চোখের পর্দার পৃষ্ঠ",
     "hover_haemorrhages": "রক্তক্ষরণের দাগ (অনুমান)",

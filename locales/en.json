@@ -429,7 +429,7 @@
     "section_3d_title": "3D Lesion View",
     "toggle_3d_haemorrhages": "Haemorrhages (red)",
     "toggle_3d_hard_exudates": "Hard exudates (yellow)",
-    "caption_3d_lesion": "Illustrative view. Depth is not measured. Lesions are model estimates.",
+    "caption_3d_lesion": "Illustrative orientation view. Positions are approximate, based on an assumed field of view. Shows detected lesions in this photo only.",
     "lesion_unavailable": "Experimental lesion model not loaded; showing 3D fundus surface only.",
     "hover_fundus": "Fundus surface",
     "hover_haemorrhages": "Haemorrhages (estimate)",

@@ -429,7 +429,7 @@
     "section_3d_title": "3D डाग दृश्य (3D Lesion View)",
     "toggle_3d_haemorrhages": "रक्तस्रावाचे डाग (Haemorrhages - लाल)",
     "toggle_3d_hard_exudates": "पिवळे कठीण डाग (Hard exudates - पिवळा)",
-    "caption_3d_lesion": "प्रात्यक्षिक दृश्य (Illustrative view). खोली मोजलेली नाही. डाग हे मॉडेलचे अंदाज आहेत.",
+    "caption_3d_lesion": "दिशादर्शक प्रतीकात्मक दृश्य. स्थाने अंदाजित दृष्टिक्षेत्रावर (FOV) आधारित आहेत. हे फक्त या फोटोमध्ये आढळलेले डाग दाखवते.",
     "lesion_unavailable": "प्रायोगिक डाग मॉडेल उपलब्ध नाही; फक्त 3D पडद्याचा पृष्ठभाग दाखवला आहे.",
     "hover_fundus": "पडद्याचा पृष्ठभाग",
     "hover_haemorrhages": "रक्तस्रावाचे डाग (अंदाज)",

@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import streamlit as st
 import streamlit.components.v1 as components
+import numpy as np
 import torch
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
@@ -36,8 +37,8 @@ from src.i18n import (
 from src.inference import screen_uploaded_bytes
 from src.model import load_checkpoint
 from src.preprocess import crop_black_borders, load_rgb_image, pad_to_square
+from src.eye_model_3d import eye_model_figure
 from src.visualizers_3d import (
-    build_3d_lesion_bowl_figure,
     build_lesion_bar_figure,
     build_lesion_pr_curve_figure,
     build_performance_landscape_figure,
@@ -876,6 +877,18 @@ h1.rs-hero-title {
 [data-testid="stPlotlyChart"] {
     max-width: 100% !important;
     overflow: hidden;
+}
+
+.st-key-lesions_3d_viewer g.updatemenu-button rect[style*="244"] {
+    fill: #2563eb !important;
+}
+
+@media (max-width: 640px) {
+    .st-key-lesions_viewer,
+    .st-key-lab_lesions_viewer,
+    .st-key-lesions_3d_viewer {
+        padding: 0.95rem !important;
+    }
 }
 
 .rs-voice-bubble-user {
@@ -2342,13 +2355,32 @@ def _render_2d_lesion_viewer(
             )
 
 
+def _mask_from_prob_map(
+    prob_map: Any,
+    channel_idx: int,
+    target_hw: Tuple[int, int],
+    threshold: float,
+) -> np.ndarray:
+    """Resize a probability channel cleanly to ``target_hw`` (H, W) and apply threshold."""
+    h, w = target_hw
+    if prob_map is None or getattr(prob_map, "shape", (0,))[0] <= channel_idx:
+        return np.zeros((h, w), dtype=bool)
+    ch = np.asarray(prob_map[channel_idx], dtype=np.float32)
+    if ch.shape != (h, w):
+        ch_img = Image.fromarray(np.clip(ch, 0.0, 1.0), mode="F").resize(
+            (w, h), Image.Resampling.BILINEAR
+        )
+        ch = np.asarray(ch_img, dtype=np.float32)
+    return ch >= float(threshold)
+
+
 def _render_3d_lesion_view(
     photo: Optional[Image.Image],
     lesion_probs: Any,
     lesion_pix_thresh: Any,
     lang: str,
 ) -> None:
-    """Render illustrative curved 3D retinal bowl with flush lesion overlays and summary stats."""
+    """Render illustrative 3D eyeball orientation viewer with detected lesions and summary stats."""
     if photo is None:
         return
     with st.container(key="lesions_3d_viewer"):
@@ -2373,22 +2405,56 @@ def _render_3d_lesion_view(
             show_3d_ex = False
             st.caption(t(lang, "vis.lesion_unavailable"))
 
-        fig_3d = build_3d_lesion_bowl_figure(
-            photo_rgb=photo,
-            prob_map=lesion_probs,
-            pixel_thresholds=lesion_pix_thresh,
-            show_haemorrhages=show_3d_he,
-            show_hard_exudates=show_3d_ex,
-            hover_retina_label=t(lang, "vis.hover_fundus"),
-            hover_haem_label=t(lang, "vis.hover_haemorrhages"),
-            hover_exud_label=t(lang, "vis.hover_hard_exudates"),
+        img_rgb = np.asarray(photo.convert("RGB"), dtype=np.uint8)
+        h, w = img_rgb.shape[:2]
+        pix = lesion_pix_thresh if isinstance(lesion_pix_thresh, dict) else {}
+        haem_mask = (
+            _mask_from_prob_map(lesion_probs, 0, (h, w), float(pix.get("Haemorrhages", 0.5)))
+            if (lesion_probs is not None and show_3d_he)
+            else np.zeros((h, w), dtype=bool)
         )
-        st.plotly_chart(
-            fig_3d,
-            width="stretch",
-            config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
-            key="plotly_3d_lesion_bowl",
+        exud_mask = (
+            _mask_from_prob_map(lesion_probs, 1, (h, w), float(pix.get("Hard Exudates", 0.5)))
+            if (lesion_probs is not None and show_3d_ex)
+            else np.zeros((h, w), dtype=bool)
         )
+
+        try:
+            fig_3d, _eye_info = eye_model_figure(
+                img_rgb=img_rgb,
+                haem=haem_mask,
+                exud=exud_mask,
+                height=560,
+            )
+            fig_3d.update_layout(
+                paper_bgcolor="#05070d",
+                margin=dict(l=4, r=4, t=72, b=14),
+                font=dict(color="#e2e8f0"),
+                legend=dict(
+                    orientation="h",
+                    y=0,
+                    x=0.5,
+                    xanchor="center",
+                    itemsizing="constant",
+                    font=dict(color="#e2e8f0"),
+                ),
+            )
+            if fig_3d.layout.updatemenus:
+                fig_3d.layout.updatemenus[0].update(
+                    font=dict(color="#f1f5f9", size=10),
+                    bgcolor="#0f1b33",
+                    bordercolor="#335c9c",
+                    pad=dict(t=4, b=6, l=2, r=2),
+                )
+            st.plotly_chart(
+                fig_3d,
+                width="stretch",
+                theme=None,
+                config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
+                key="plotly_3d_eye_model",
+            )
+        except ValueError:
+            st.caption(t(lang, "vis.lesion_unavailable"))
 
         if lesion_probs is not None:
             stats = compute_lesion_summary_stats(
@@ -2484,6 +2550,7 @@ def _render_performance_landscape(
             st.plotly_chart(
                 fig_land,
                 width="stretch",
+                theme=None,
                 config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
                 key="plotly_perf_landscape",
             )

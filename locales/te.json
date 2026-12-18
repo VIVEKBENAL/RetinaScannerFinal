@@ -429,7 +429,7 @@
     "section_3d_title": "3D మచ్చల వీక్షణ (3D Lesion View)",
     "toggle_3d_haemorrhages": "రక్తస్రావ మచ్చలు (Haemorrhages - ఎరుపు)",
     "toggle_3d_hard_exudates": "పసుపు గట్టి మచ్చలు (Hard exudates - పసుపు)",
-    "caption_3d_lesion": "ఉదాహరణ వీక్షణ (Illustrative view). లోతును కొలవలేదు. మచ్చలు మోడల్ అంచనాలు మాత్రమే.",
+    "caption_3d_lesion": "దిశను చూపే నమూనా దృశ్యం. స్థానాలు అంచనా దృష్టికోణం (FOV) ఆధారంగా సుమారుగా ఉంటాయి. ఈ ఫోటోలో గుర్తించిన మచ్చలను మాత్రమే చూపిస్తుంది.",
     "lesion_unavailable": "ప్రయోగాత్మక మచ్చల మోడల్ లేదు; 3D రెటీనా ఉపరితలం మాత్రమే చూపబడుతోంది.",
     "hover_fundus": "రెటీనా ఉపరితలం",
     "hover_haemorrhages": "రక్తస్రావం (అంచనా)",
