@@ -1,0 +1,12 @@
+.git/
+.gitignore
+.venv/
+venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+data/
+android/
+notebooks/
+tests/

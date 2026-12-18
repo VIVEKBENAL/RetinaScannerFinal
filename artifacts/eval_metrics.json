@@ -1,0 +1,57 @@
+{
+  "threshold_refer": 0.7783,
+  "threshold_low": 0.5942,
+  "target_val_sensitivity": 0.9,
+  "validation_metrics": {
+    "threshold": 0.7783,
+    "sensitivity": 0.9018,
+    "specificity": 0.9617,
+    "precision": 0.9484,
+    "roc_auc": 0.9852,
+    "confusion_matrix": [
+      [
+        276,
+        11
+      ],
+      [
+        22,
+        202
+      ]
+    ],
+    "counts": {
+      "tn": 276,
+      "fp": 11,
+      "fn": 22,
+      "tp": 202
+    }
+  },
+  "test_metrics": {
+    "threshold": 0.7783,
+    "sensitivity": 0.8507,
+    "specificity": 0.9288,
+    "precision": 0.9038,
+    "roc_auc": 0.9722,
+    "confusion_matrix": [
+      [
+        261,
+        20
+      ],
+      [
+        33,
+        188
+      ]
+    ],
+    "counts": {
+      "tn": 261,
+      "fp": 20,
+      "fn": 33,
+      "tp": 188
+    }
+  },
+  "test_triage_counts": {
+    "refer": 208,
+    "unsure": 27,
+    "no_referral": 267
+  },
+  "test_samples": 502
+}
