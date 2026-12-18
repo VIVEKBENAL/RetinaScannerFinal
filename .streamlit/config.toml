@@ -9,5 +9,8 @@ showWidgetBorder = true
 baseRadius = "14px"
 buttonRadius = "10px"
 font = "'DM Sans':https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap, sans-serif"
+headingFont = "Manrope:https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap"
 headingFontWeights = [800, 700, 700, 600, 600, 600]
+
+[browser]
+gatherUsageStats = false

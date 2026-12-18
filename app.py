@@ -36,6 +36,18 @@ from src.i18n import (
 from src.inference import screen_uploaded_bytes
 from src.model import load_checkpoint
 from src.preprocess import crop_black_borders, load_rgb_image, pad_to_square
+from src.visualizers_3d import (
+    build_3d_lesion_bowl_figure,
+    build_lesion_bar_figure,
+    build_lesion_pr_curve_figure,
+    build_performance_landscape_figure,
+    compute_lesion_summary_stats,
+    compute_performance_landscape,
+    load_saved_eval_metrics,
+    load_saved_idrid_metrics,
+    load_saved_idrid_pr_curves,
+    load_saved_referral_predictions,
+)
 from src.report_extract import (
     FIELD_SPECS,
     ReportExtractionBundle,
@@ -842,12 +854,28 @@ h1.rs-hero-title {
 }
 
 /* Lesions & Expanders */
-.st-key-lesions_viewer {
+.st-key-lesions_viewer,
+.st-key-lab_lesions_viewer,
+.st-key-lesions_3d_viewer {
     background: #FFFFFF !important;
     border: 1px solid var(--rs-concrete) !important;
     border-radius: 20px !important;
     padding: 1.5rem !important;
     margin: 0.75rem 0 !important;
+}
+
+[data-testid="stMarkdownContainer"] table {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    display: table;
+}
+
+[data-testid="stPlotlyChart"] {
+    max-width: 100% !important;
+    overflow: hidden;
 }
 
 .rs-voice-bubble-user {
@@ -1064,6 +1092,20 @@ div[data-testid="stExpander"] summary p {
 
 @media (max-width: 640px) {
     .block-container { padding: 0.95rem 0.9rem 2.5rem 0.9rem; }
+    [data-testid="stCheckbox"] label { align-items: flex-start !important; }
+    [data-testid="stCheckbox"] p {
+        font-size: 0.82rem;
+        line-height: 1.25;
+        white-space: normal !important;
+        overflow-wrap: break-word;
+    }
+    [data-testid="stMarkdownContainer"] table { font-size: 0.72rem; }
+    [data-testid="stMarkdownContainer"] table th,
+    [data-testid="stMarkdownContainer"] table td {
+        padding: 0.28rem 0.26rem !important;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
     .rs-stat-strip,
     .rs-steps-grid,
     .rs-hero-glass-grid,
@@ -1213,6 +1255,8 @@ def _init_and_sync_saved_widgets(lang_switched: bool) -> None:
         "ctx_last_exam": LAST_EXAM_CODES[0],
         "toggle_haemorrhages": True,
         "toggle_hard_exudates": True,
+        "toggle_3d_haemorrhages": True,
+        "toggle_3d_hard_exudates": True,
     }
     saved = st.session_state.get("_saved_inputs")
     if not isinstance(saved, dict):
@@ -2236,6 +2280,280 @@ def _render_interactive_learn_and_footer(lang: str) -> None:
     )
 
 
+def _render_2d_lesion_viewer(
+    photo: Image.Image,
+    lesion_probs: Any,
+    lesion_pix_thresh: Any,
+    lang: str,
+    *,
+    interactive_toggles: bool = True,
+    container_key: str = "lesions_viewer",
+) -> None:
+    """Render the 2D experimental haemorrhages and hard exudates overlay card."""
+    show_he_cur = bool(st.session_state.get("toggle_haemorrhages", True))
+    show_ex_cur = bool(st.session_state.get("toggle_hard_exudates", True))
+    with st.container(key=container_key):
+        col_lesion_img, col_lesion_ctrl = st.columns([1.5, 1.0], gap="large")
+        with col_lesion_img:
+            if show_he_cur or show_ex_cur:
+                lesion_overlay = render_lesion_overlay(
+                    base_rgb=photo,
+                    prob_map=lesion_probs,
+                    show_haemorrhages=show_he_cur,
+                    show_hard_exudates=show_ex_cur,
+                    pixel_thresholds=lesion_pix_thresh,
+                )
+                st.image(
+                    lesion_overlay,
+                    caption=t(lang, "app.caption_lesions"),
+                    width="stretch",
+                )
+            else:
+                st.image(
+                    photo,
+                    caption=t(lang, "app.lesions_off_caption"),
+                    width="stretch",
+                )
+        with col_lesion_ctrl:
+            st.markdown(
+                f'<span class="rs-pill-charcoal">{html.escape(t(lang, "app.experimental_label"))}</span>'
+                f'<h3 style="margin:0.55rem 0 0.35rem 0;font-size:1.2rem;font-weight:800;">{html.escape(t(lang, "app.lesions_heading"))}</h3>'
+                f'<p style="font-size:0.86rem;color:#4A4A4F;margin:0 0 0.9rem 0;">{html.escape(t(lang, "app.lesions_note"))}</p>',
+                unsafe_allow_html=True,
+            )
+            if interactive_toggles:
+                show_he = st.toggle(
+                    t(lang, "app.toggle_haemorrhages"),
+                    key="toggle_haemorrhages",
+                )
+                show_ex = st.toggle(
+                    t(lang, "app.toggle_hard_exudates"),
+                    key="toggle_hard_exudates",
+                )
+                _save_widget_state("toggle_haemorrhages", show_he)
+                _save_widget_state("toggle_hard_exudates", show_ex)
+
+            st.markdown(
+                f'<div style="background:#F7F7F8;border:1px solid #E2E2E6;border-radius:12px;padding:0.9rem 1rem;margin-top:0.85rem;">'
+                f'  <p class="rs-eyebrow" style="margin-bottom:0.4rem;">{html.escape(t(lang, "app.legend_title"))}</p>'
+                f'  <p style="margin:0.25rem 0;font-size:0.86rem;font-weight:600;color:#DC2626;">■ {html.escape(t(lang, "app.legend_haemorrhages"))}</p>'
+                f'  <p style="margin:0.25rem 0;font-size:0.86rem;font-weight:600;color:#CA8A04;">■ {html.escape(t(lang, "app.legend_hard_exudates"))}</p>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+
+def _render_3d_lesion_view(
+    photo: Optional[Image.Image],
+    lesion_probs: Any,
+    lesion_pix_thresh: Any,
+    lang: str,
+) -> None:
+    """Render illustrative curved 3D retinal bowl with flush lesion overlays and summary stats."""
+    if photo is None:
+        return
+    with st.container(key="lesions_3d_viewer"):
+        st.markdown(f"**{t(lang, 'vis.section_3d_title')}**")
+
+        if lesion_probs is not None:
+            tog3d_1, tog3d_2 = st.columns(2)
+            with tog3d_1:
+                show_3d_he = st.toggle(
+                    t(lang, "vis.toggle_3d_haemorrhages"),
+                    key="toggle_3d_haemorrhages",
+                )
+            with tog3d_2:
+                show_3d_ex = st.toggle(
+                    t(lang, "vis.toggle_3d_hard_exudates"),
+                    key="toggle_3d_hard_exudates",
+                )
+            _save_widget_state("toggle_3d_haemorrhages", show_3d_he)
+            _save_widget_state("toggle_3d_hard_exudates", show_3d_ex)
+        else:
+            show_3d_he = False
+            show_3d_ex = False
+            st.caption(t(lang, "vis.lesion_unavailable"))
+
+        fig_3d = build_3d_lesion_bowl_figure(
+            photo_rgb=photo,
+            prob_map=lesion_probs,
+            pixel_thresholds=lesion_pix_thresh,
+            show_haemorrhages=show_3d_he,
+            show_hard_exudates=show_3d_ex,
+            hover_retina_label=t(lang, "vis.hover_fundus"),
+            hover_haem_label=t(lang, "vis.hover_haemorrhages"),
+            hover_exud_label=t(lang, "vis.hover_hard_exudates"),
+        )
+        st.plotly_chart(
+            fig_3d,
+            width="stretch",
+            config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
+            key="plotly_3d_lesion_bowl",
+        )
+
+        if lesion_probs is not None:
+            stats = compute_lesion_summary_stats(
+                prob_map=lesion_probs,
+                base_rgb=photo,
+                pixel_thresholds=lesion_pix_thresh,
+            )
+            rows = [
+                "| "
+                + " | ".join(
+                    [
+                        t(lang, "vis.table_type"),
+                        t(lang, "vis.table_regions"),
+                        t(lang, "vis.table_area"),
+                        t(lang, "vis.table_quadrants"),
+                    ]
+                )
+                + " |",
+                "| --- | ---: | ---: | --- |",
+            ]
+            name_map = {
+                "Haemorrhages": t(lang, "vis.haemorrhages_name"),
+                "Hard Exudates": t(lang, "vis.hard_exudates_name"),
+            }
+            q_ul = t(lang, "vis.quad_ul")
+            q_ur = t(lang, "vis.quad_ur")
+            q_ll = t(lang, "vis.quad_ll")
+            q_lr = t(lang, "vis.quad_lr")
+            for key in ("Haemorrhages", "Hard Exudates"):
+                st_item = stats.get(key)
+                if st_item is None:
+                    continue
+                qp = st_item.quadrant_pcts
+                q_str = (
+                    f"{q_ul} {qp['upper_left']:.0f}% · "
+                    f"{q_ur} {qp['upper_right']:.0f}% · "
+                    f"{q_ll} {qp['lower_left']:.0f}% · "
+                    f"{q_lr} {qp['lower_right']:.0f}%"
+                )
+                rows.append(
+                    f"| {name_map[key]} | {st_item.region_count} | {st_item.retina_area_pct:.2f}% | {q_str} |"
+                )
+            st.markdown("\n".join(rows))
+
+        st.caption(t(lang, "vis.caption_3d_lesion"))
+
+
+def _render_performance_landscape(
+    threshold_refer: float,
+    current_score: Optional[float],
+    lang: str,
+) -> None:
+    """Render collapsed Model Performance Landscape & IDRiD test metrics from saved files only."""
+    with st.expander(t(lang, "vis.expander_landscape"), expanded=False):
+        eval_metrics = load_saved_eval_metrics(EVAL_METRICS_PATH)
+        preds = load_saved_referral_predictions()
+
+        dataset_name = preds["dataset"] if preds is not None else "APTOS 2019"
+        if preds is not None:
+            sample_count: object = preds["test_samples"]
+        elif eval_metrics and eval_metrics.get("test_samples") is not None:
+            sample_count = eval_metrics["test_samples"]
+        else:
+            sample_count = "Not yet measured"
+
+        st.markdown(
+            f"**{t(lang, 'vis.test_dataset_line', dataset=dataset_name, count=sample_count)}**"
+        )
+
+        if preds is not None:
+            ts, ws, z_grid = compute_performance_landscape(
+                y_true=preds["y_true"],
+                y_prob=preds["y_prob"],
+            )
+            fig_land = build_performance_landscape_figure(
+                thresholds=ts,
+                weights=ws,
+                z_grid=z_grid,
+                app_threshold=threshold_refer,
+                y_true=preds["y_true"],
+                y_prob=preds["y_prob"],
+                image_score=current_score,
+                x_label=t(lang, "vis.axis_threshold"),
+                y_label=t(lang, "vis.axis_weight"),
+                z_label=t(lang, "vis.axis_score"),
+                threshold_label=t(lang, "vis.trace_threshold", thresh=f"{threshold_refer:.4f}"),
+                image_score_label=t(
+                    lang,
+                    "vis.trace_image_score",
+                    score=f"{current_score:.3f}" if current_score is not None else "-",
+                ),
+            )
+            st.plotly_chart(
+                fig_land,
+                width="stretch",
+                config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
+                key="plotly_perf_landscape",
+            )
+        else:
+            st.markdown(t(lang, "vis.landscape_not_measured"))
+            if eval_metrics and isinstance(eval_metrics.get("test_metrics"), dict):
+                tm = eval_metrics["test_metrics"]
+                st.markdown(
+                    t(
+                        lang,
+                        "vis.saved_operating_point",
+                        thresh=f"{float(tm.get('threshold', threshold_refer)):.4f}",
+                        sens=tm.get("sensitivity"),
+                        spec=tm.get("specificity"),
+                        prec=tm.get("precision"),
+                        auc=tm.get("roc_auc"),
+                    )
+                )
+
+        st.caption(t(lang, "vis.caption_landscape"))
+
+        idrid_metrics = load_saved_idrid_metrics()
+        if idrid_metrics is not None:
+            bar_fig = build_lesion_bar_figure(
+                idrid_metrics=idrid_metrics,
+                haem_label=t(lang, "vis.haemorrhages_name"),
+                exud_label=t(lang, "vis.hard_exudates_name"),
+                dice_label=t(lang, "vis.metric_dice"),
+                pr_auc_label=t(lang, "vis.metric_pr_auc"),
+                score_label=f"{t(lang, 'vis.metric_dice')} / {t(lang, 'vis.metric_pr_auc')}",
+            )
+            if bar_fig is not None:
+                st.markdown(
+                    f"**{t(lang, 'vis.lesion_metrics_heading', dataset='IDRiD', count=idrid_metrics.get('official_test_images', 'Not yet measured'))}**"
+                )
+                st.plotly_chart(
+                    bar_fig,
+                    width="stretch",
+                    config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
+                    key="plotly_idrid_bar",
+                )
+            else:
+                st.markdown(t(lang, "vis.lesion_metrics_not_measured"))
+        else:
+            st.markdown(t(lang, "vis.lesion_metrics_not_measured"))
+
+        st.markdown(f"**{t(lang, 'vis.pr_curves_heading')}**")
+        pr_curves = load_saved_idrid_pr_curves()
+        if pr_curves is not None:
+            pr_fig = build_lesion_pr_curve_figure(
+                pr_curves=pr_curves,
+                haem_label=t(lang, "vis.haemorrhages_name"),
+                exud_label=t(lang, "vis.hard_exudates_name"),
+                recall_label=t(lang, "vis.axis_recall"),
+                precision_label=t(lang, "vis.axis_precision"),
+            )
+            if pr_fig is not None:
+                st.plotly_chart(
+                    pr_fig,
+                    width="stretch",
+                    config={"displayModeBar": "hover", "displaylogo": False, "responsive": True},
+                    key="plotly_idrid_pr",
+                )
+            else:
+                st.markdown(t(lang, "vis.pr_curves_not_measured"))
+        else:
+            st.markdown(t(lang, "vis.pr_curves_not_measured"))
+
+
 def main() -> None:
     st.markdown(INTERACTIVE_THEME_CSS, unsafe_allow_html=True)
 
@@ -2386,6 +2704,35 @@ def main() -> None:
                     lesion_probs = None
                     flagged_lesions = []
                     lesion_pix_thresh = None
+                    if res.accepted and res.processed_image is not None:
+                        lesion_bundle = (
+                            get_loaded_lesion_model(str(DEFAULT_LESION_MODEL_PATH))
+                            if DEFAULT_LESION_MODEL_PATH is not None
+                            else None
+                        )
+                        if lesion_bundle is not None:
+                            lesion_model, lesion_payload = lesion_bundle
+                            lesion_pix_thresh = lesion_payload.get(
+                                "pixel_thresholds", {"Haemorrhages": 0.5, "Hard Exudates": 0.5}
+                            )
+                            lesion_area_thresh = lesion_payload.get(
+                                "area_thresholds", {"Haemorrhages": 0.0005, "Hard Exudates": 0.0005}
+                            )
+                            highres_cropped = pad_to_square(crop_black_borders(load_rgb_image(raw_bytes)))
+                            lesion_probs, _ = infer_lesion_overlays_from_pil(
+                                model=lesion_model,
+                                image=highres_cropped,
+                                pixel_thresholds=lesion_pix_thresh,
+                                area_thresholds=lesion_area_thresh,
+                                patch_size=int(lesion_payload.get("patch_size", 512)),
+                                max_long_edge=int(lesion_payload.get("max_long_edge", 1536)),
+                                device="cpu",
+                            )
+                            flagged_lesions = extract_flagged_lesions(
+                                prob_map=lesion_probs,
+                                pixel_thresholds=lesion_pix_thresh,
+                                area_thresholds=lesion_area_thresh,
+                            )
                     status_box.update(
                         label=t(lang, "app.qa_passed_title")
                         if res.accepted
@@ -2547,6 +2894,28 @@ def main() -> None:
                             unsafe_allow_html=True,
                         )
 
+                    if lesion_probs is not None and res.processed_image is not None:
+                        _render_2d_lesion_viewer(
+                            photo=res.processed_image,
+                            lesion_probs=lesion_probs,
+                            lesion_pix_thresh=lesion_pix_thresh,
+                            lang=lang,
+                            interactive_toggles=True,
+                            container_key="lesions_viewer",
+                        )
+
+                    _render_3d_lesion_view(
+                        photo=res.processed_image,
+                        lesion_probs=lesion_probs,
+                        lesion_pix_thresh=lesion_pix_thresh,
+                        lang=lang,
+                    )
+                    _render_performance_landscape(
+                        threshold_refer=threshold_refer,
+                        current_score=res.probability,
+                        lang=lang,
+                    )
+
                     st.markdown(
                         f'<div class="rs-surface-card" style="margin-bottom:1rem;">'
                         f'  <p class="rs-eyebrow" style="margin-bottom:0.3rem;">{html.escape(t(lang, "app.dash_summary_lbl"))}</p>'
@@ -2697,56 +3066,14 @@ def main() -> None:
                                     st.session_state["_active_screen_cache"]["lesion_pix_thresh"] = pix_t
                                     st.rerun()
                         else:
-                            show_he_cur = bool(st.session_state.get("toggle_haemorrhages", True))
-                            show_ex_cur = bool(st.session_state.get("toggle_hard_exudates", True))
-                            with st.container(key="lesions_viewer"):
-                                col_lesion_img, col_lesion_ctrl = st.columns([1.5, 1.0], gap="large")
-                                with col_lesion_img:
-                                    if show_he_cur or show_ex_cur:
-                                        lesion_overlay = render_lesion_overlay(
-                                            base_rgb=res.processed_image,
-                                            prob_map=lesion_probs,
-                                            show_haemorrhages=show_he_cur,
-                                            show_hard_exudates=show_ex_cur,
-                                            pixel_thresholds=lesion_pix_thresh,
-                                        )
-                                        st.image(
-                                            lesion_overlay,
-                                            caption=t(lang, "app.caption_lesions"),
-                                            width="stretch",
-                                        )
-                                    else:
-                                        st.image(
-                                            res.processed_image,
-                                            caption=t(lang, "app.lesions_off_caption"),
-                                            width="stretch",
-                                        )
-                                with col_lesion_ctrl:
-                                    st.markdown(
-                                        f'<span class="rs-pill-charcoal">{html.escape(t(lang, "app.experimental_label"))}</span>'
-                                        f'<h3 style="margin:0.55rem 0 0.35rem 0;font-size:1.2rem;font-weight:800;">{html.escape(t(lang, "app.lesions_heading"))}</h3>'
-                                        f'<p style="font-size:0.86rem;color:#4A4A4F;margin:0 0 0.9rem 0;">{html.escape(t(lang, "app.lesions_note"))}</p>',
-                                        unsafe_allow_html=True,
-                                    )
-                                    show_he = st.toggle(
-                                        t(lang, "app.toggle_haemorrhages"),
-                                        key="toggle_haemorrhages",
-                                    )
-                                    show_ex = st.toggle(
-                                        t(lang, "app.toggle_hard_exudates"),
-                                        key="toggle_hard_exudates",
-                                    )
-                                    _save_widget_state("toggle_haemorrhages", show_he)
-                                    _save_widget_state("toggle_hard_exudates", show_ex)
-
-                                    st.markdown(
-                                        f'<div style="background:#F7F7F8;border:1px solid #E2E2E6;border-radius:12px;padding:0.9rem 1rem;margin-top:0.85rem;">'
-                                        f'  <p class="rs-eyebrow" style="margin-bottom:0.4rem;">{html.escape(t(lang, "app.legend_title"))}</p>'
-                                        f'  <p style="margin:0.25rem 0;font-size:0.86rem;font-weight:600;color:#6D001A;">■ {html.escape(t(lang, "app.legend_haemorrhages"))}</p>'
-                                        f'  <p style="margin:0.25rem 0;font-size:0.86rem;font-weight:600;color:#000000;">■ {html.escape(t(lang, "app.legend_hard_exudates"))}</p>'
-                                        f'</div>',
-                                        unsafe_allow_html=True,
-                                    )
+                            _render_2d_lesion_viewer(
+                                photo=res.processed_image,
+                                lesion_probs=lesion_probs,
+                                lesion_pix_thresh=lesion_pix_thresh,
+                                lang=lang,
+                                interactive_toggles=False,
+                                container_key="lab_lesions_viewer",
+                            )
 
                 with tab_boundary:
                     low_pct = round(threshold_low * 100.0, 2)

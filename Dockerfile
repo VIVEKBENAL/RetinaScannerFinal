@@ -21,6 +21,7 @@ RUN pip install --upgrade pip && \
         "pillow>=10.2.0" \
         "scikit-learn>=1.4.0" \
         "streamlit>=1.50.0" \
+        "plotly>=5.24.0" \
         "fpdf2>=2.7.0" \
         "uharfbuzz>=0.40.0" \
         "pymupdf>=1.24.0" \
